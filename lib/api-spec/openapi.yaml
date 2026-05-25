@@ -12,13 +12,16 @@ tags:
     description: Health operations
   - name: extractor
     description: M3U8 extraction operations
+  - name: tmdb
+    description: TMDB catalog operations
+  - name: resolver
+    description: Stream resolver operations
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -26,19 +29,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
   /extract:
     get:
       operationId: extractM3u8
       tags: [extractor]
-      summary: Extract M3U8 URLs
-      description: Fetches HTML from the given URL and returns all .m3u8 URLs found
+      summary: Extract M3U8 URLs from a page
       parameters:
         - name: url
           in: query
           required: true
           schema:
             type: string
-          description: The page URL to fetch and scan
       responses:
         "200":
           description: Extraction result
@@ -58,6 +60,152 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+
+  /tmdb/trending:
+    get:
+      operationId: getTrending
+      tags: [tmdb]
+      summary: Get trending movies and TV shows
+      parameters:
+        - name: type
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [all, movie, tv]
+            default: all
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+      responses:
+        "200":
+          description: Trending items
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TmdbPage"
+        "502":
+          description: TMDB API error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /tmdb/search:
+    get:
+      operationId: searchTmdb
+      tags: [tmdb]
+      summary: Search movies and TV shows
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+      responses:
+        "200":
+          description: Search results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TmdbPage"
+        "400":
+          description: Missing query
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "502":
+          description: TMDB API error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /tmdb/item/{id}:
+    get:
+      operationId: getTmdbItem
+      tags: [tmdb]
+      summary: Get details for a movie or TV show
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: type
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [movie, tv]
+      responses:
+        "200":
+          description: Item details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TmdbItem"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "502":
+          description: TMDB API error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /resolver/providers:
+    get:
+      operationId: getProviders
+      tags: [resolver]
+      summary: Get list of supported stream providers
+      responses:
+        "200":
+          description: Provider list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderList"
+
+  /resolver/resolve:
+    post:
+      operationId: resolveStreams
+      tags: [resolver]
+      summary: Resolve stream URLs for a title
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResolveRequest"
+      responses:
+        "200":
+          description: Resolved streams
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResolveResult"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -65,8 +213,15 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required: [error]
+
     ExtractResult:
       type: object
       properties:
@@ -78,14 +233,144 @@ components:
           type: array
           items:
             type: string
-      required:
-        - url
-        - count
-        - m3u8_urls
-    ErrorResponse:
+      required: [url, count, m3u8_urls]
+
+    TmdbItem:
       type: object
       properties:
-        error:
+        id:
+          type: integer
+        media_type:
           type: string
-      required:
-        - error
+        title:
+          type: string
+        name:
+          type: string
+        overview:
+          type: string
+        poster_path:
+          type: string
+          nullable: true
+        backdrop_path:
+          type: string
+          nullable: true
+        vote_average:
+          type: number
+        vote_count:
+          type: integer
+        release_date:
+          type: string
+        first_air_date:
+          type: string
+        genre_ids:
+          type: array
+          items:
+            type: integer
+        genres:
+          type: array
+          items:
+            $ref: "#/components/schemas/Genre"
+        popularity:
+          type: number
+        original_language:
+          type: string
+      required: [id, media_type]
+
+    Genre:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+      required: [id, name]
+
+    TmdbPage:
+      type: object
+      properties:
+        page:
+          type: integer
+        total_pages:
+          type: integer
+        total_results:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/TmdbItem"
+      required: [page, total_pages, total_results, results]
+
+    Provider:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        url:
+          type: string
+      required: [id, name, url]
+
+    ProviderList:
+      type: object
+      properties:
+        providers:
+          type: array
+          items:
+            $ref: "#/components/schemas/Provider"
+      required: [providers]
+
+    ResolveRequest:
+      type: object
+      properties:
+        tmdb_id:
+          type: integer
+        media_type:
+          type: string
+          enum: [movie, tv]
+        title:
+          type: string
+        season:
+          type: integer
+        episode:
+          type: integer
+      required: [tmdb_id, media_type, title]
+
+    StreamResult:
+      type: object
+      properties:
+        url:
+          type: string
+        quality:
+          type: string
+          nullable: true
+        provider:
+          type: string
+        provider_url:
+          type: string
+        rank:
+          type: integer
+      required: [url, provider, provider_url, rank]
+
+    ResolveResult:
+      type: object
+      properties:
+        tmdb_id:
+          type: integer
+        media_type:
+          type: string
+        title:
+          type: string
+        streams:
+          type: array
+          items:
+            $ref: "#/components/schemas/StreamResult"
+        provider_urls:
+          type: array
+          items:
+            type: string
+        errors:
+          type: array
+          items:
+            type: string
+      required: [tmdb_id, media_type, title, streams, provider_urls, errors]

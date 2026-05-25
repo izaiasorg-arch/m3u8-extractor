@@ -9,20 +9,121 @@ export interface HealthStatus {
   status: string;
 }
 
+export interface ErrorResponse {
+  error: string;
+}
+
 export interface ExtractResult {
   url: string;
   count: number;
   m3u8_urls: string[];
 }
 
-export interface ErrorResponse {
-  error: string;
+export interface Genre {
+  id: number;
+  name: string;
+}
+
+export interface TmdbItem {
+  id: number;
+  media_type: string;
+  title?: string;
+  name?: string;
+  overview?: string;
+  poster_path?: string | null;
+  backdrop_path?: string | null;
+  vote_average?: number;
+  vote_count?: number;
+  release_date?: string;
+  first_air_date?: string;
+  genre_ids?: number[];
+  genres?: Genre[];
+  popularity?: number;
+  original_language?: string;
+}
+
+export interface TmdbPage {
+  page: number;
+  total_pages: number;
+  total_results: number;
+  results: TmdbItem[];
+}
+
+export interface Provider {
+  id: string;
+  name: string;
+  url: string;
+}
+
+export interface ProviderList {
+  providers: Provider[];
+}
+
+export type ResolveRequestMediaType = typeof ResolveRequestMediaType[keyof typeof ResolveRequestMediaType];
+
+
+export const ResolveRequestMediaType = {
+  movie: 'movie',
+  tv: 'tv',
+} as const;
+
+export interface ResolveRequest {
+  tmdb_id: number;
+  media_type: ResolveRequestMediaType;
+  title: string;
+  season?: number;
+  episode?: number;
+}
+
+export interface StreamResult {
+  url: string;
+  quality?: string | null;
+  provider: string;
+  provider_url: string;
+  rank: number;
+}
+
+export interface ResolveResult {
+  tmdb_id: number;
+  media_type: string;
+  title: string;
+  streams: StreamResult[];
+  provider_urls: string[];
+  errors: string[];
 }
 
 export type ExtractM3u8Params = {
-/**
- * The page URL to fetch and scan
- */
 url: string;
 };
+
+export type GetTrendingParams = {
+type?: GetTrendingType;
+page?: number;
+};
+
+export type GetTrendingType = typeof GetTrendingType[keyof typeof GetTrendingType];
+
+
+export const GetTrendingType = {
+  all: 'all',
+  movie: 'movie',
+  tv: 'tv',
+} as const;
+
+export type SearchTmdbParams = {
+q: string;
+page?: number;
+};
+
+export type GetTmdbItemParams = {
+type: GetTmdbItemType;
+};
+
+export type GetTmdbItemType = typeof GetTmdbItemType[keyof typeof GetTmdbItemType];
+
+
+export const GetTmdbItemType = {
+  movie: 'movie',
+  tv: 'tv',
+} as const;
 

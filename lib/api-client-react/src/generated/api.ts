@@ -6,11 +6,15 @@
  * OpenAPI spec version: 0.1.0
  */
 import {
+  useMutation,
   useQuery
 } from '@tanstack/react-query';
 import type {
+  MutationFunction,
   QueryFunction,
   QueryKey,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult
 } from '@tanstack/react-query';
@@ -19,11 +23,19 @@ import type {
   ErrorResponse,
   ExtractM3u8Params,
   ExtractResult,
-  HealthStatus
+  GetTmdbItemParams,
+  GetTrendingParams,
+  HealthStatus,
+  ProviderList,
+  ResolveRequest,
+  ResolveResult,
+  SearchTmdbParams,
+  TmdbItem,
+  TmdbPage
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
-import type { ErrorType } from '../custom-fetch';
+import type { ErrorType , BodyType } from '../custom-fetch';
 
 type AwaitedInput<T> = PromiseLike<T> | T;
 
@@ -43,7 +55,6 @@ export const getHealthCheckUrl = () => {
 }
 
 /**
- * Returns server health status
  * @summary Health check
  */
 export const healthCheck = async ( options?: RequestInit): Promise<HealthStatus> => {
@@ -128,8 +139,7 @@ export const getExtractM3u8Url = (params: ExtractM3u8Params,) => {
 }
 
 /**
- * Fetches HTML from the given URL and returns all .m3u8 URLs found
- * @summary Extract M3U8 URLs
+ * @summary Extract M3U8 URLs from a page
  */
 export const extractM3u8 = async (params: ExtractM3u8Params, options?: RequestInit): Promise<ExtractResult> => {
 
@@ -176,7 +186,7 @@ export type ExtractM3u8QueryError = ErrorType<ErrorResponse>
 
 
 /**
- * @summary Extract M3U8 URLs
+ * @summary Extract M3U8 URLs from a page
  */
 
 export function useExtractM3u8<TData = Awaited<ReturnType<typeof extractM3u8>>, TError = ErrorType<ErrorResponse>>(
@@ -196,4 +206,409 @@ export function useExtractM3u8<TData = Awaited<ReturnType<typeof extractM3u8>>, 
 
 
 
+
+export const getGetTrendingUrl = (params?: GetTrendingParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/tmdb/trending?${stringifiedParams}` : `/api/tmdb/trending`
+}
+
+/**
+ * @summary Get trending movies and TV shows
+ */
+export const getTrending = async (params?: GetTrendingParams, options?: RequestInit): Promise<TmdbPage> => {
+
+  return customFetch<TmdbPage>(getGetTrendingUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetTrendingQueryKey = (params?: GetTrendingParams,) => {
+    return [
+    `/api/tmdb/trending`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetTrendingQueryOptions = <TData = Awaited<ReturnType<typeof getTrending>>, TError = ErrorType<ErrorResponse>>(params?: GetTrendingParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTrending>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetTrendingQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getTrending>>> = ({ signal }) => getTrending(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getTrending>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetTrendingQueryResult = NonNullable<Awaited<ReturnType<typeof getTrending>>>
+export type GetTrendingQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Get trending movies and TV shows
+ */
+
+export function useGetTrending<TData = Awaited<ReturnType<typeof getTrending>>, TError = ErrorType<ErrorResponse>>(
+ params?: GetTrendingParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTrending>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetTrendingQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getSearchTmdbUrl = (params: SearchTmdbParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/tmdb/search?${stringifiedParams}` : `/api/tmdb/search`
+}
+
+/**
+ * @summary Search movies and TV shows
+ */
+export const searchTmdb = async (params: SearchTmdbParams, options?: RequestInit): Promise<TmdbPage> => {
+
+  return customFetch<TmdbPage>(getSearchTmdbUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getSearchTmdbQueryKey = (params?: SearchTmdbParams,) => {
+    return [
+    `/api/tmdb/search`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getSearchTmdbQueryOptions = <TData = Awaited<ReturnType<typeof searchTmdb>>, TError = ErrorType<ErrorResponse>>(params: SearchTmdbParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof searchTmdb>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSearchTmdbQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof searchTmdb>>> = ({ signal }) => searchTmdb(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof searchTmdb>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type SearchTmdbQueryResult = NonNullable<Awaited<ReturnType<typeof searchTmdb>>>
+export type SearchTmdbQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Search movies and TV shows
+ */
+
+export function useSearchTmdb<TData = Awaited<ReturnType<typeof searchTmdb>>, TError = ErrorType<ErrorResponse>>(
+ params: SearchTmdbParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof searchTmdb>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getSearchTmdbQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetTmdbItemUrl = (id: number,
+    params: GetTmdbItemParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/tmdb/item/${id}?${stringifiedParams}` : `/api/tmdb/item/${id}`
+}
+
+/**
+ * @summary Get details for a movie or TV show
+ */
+export const getTmdbItem = async (id: number,
+    params: GetTmdbItemParams, options?: RequestInit): Promise<TmdbItem> => {
+
+  return customFetch<TmdbItem>(getGetTmdbItemUrl(id,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetTmdbItemQueryKey = (id: number,
+    params?: GetTmdbItemParams,) => {
+    return [
+    `/api/tmdb/item/${id}`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetTmdbItemQueryOptions = <TData = Awaited<ReturnType<typeof getTmdbItem>>, TError = ErrorType<ErrorResponse>>(id: number,
+    params: GetTmdbItemParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTmdbItem>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetTmdbItemQueryKey(id,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getTmdbItem>>> = ({ signal }) => getTmdbItem(id,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getTmdbItem>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetTmdbItemQueryResult = NonNullable<Awaited<ReturnType<typeof getTmdbItem>>>
+export type GetTmdbItemQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Get details for a movie or TV show
+ */
+
+export function useGetTmdbItem<TData = Awaited<ReturnType<typeof getTmdbItem>>, TError = ErrorType<ErrorResponse>>(
+ id: number,
+    params: GetTmdbItemParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTmdbItem>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetTmdbItemQueryOptions(id,params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetProvidersUrl = () => {
+
+
+
+
+  return `/api/resolver/providers`
+}
+
+/**
+ * @summary Get list of supported stream providers
+ */
+export const getProviders = async ( options?: RequestInit): Promise<ProviderList> => {
+
+  return customFetch<ProviderList>(getGetProvidersUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetProvidersQueryKey = () => {
+    return [
+    `/api/resolver/providers`
+    ] as const;
+    }
+
+
+export const getGetProvidersQueryOptions = <TData = Awaited<ReturnType<typeof getProviders>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getProviders>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetProvidersQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getProviders>>> = ({ signal }) => getProviders({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getProviders>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetProvidersQueryResult = NonNullable<Awaited<ReturnType<typeof getProviders>>>
+export type GetProvidersQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get list of supported stream providers
+ */
+
+export function useGetProviders<TData = Awaited<ReturnType<typeof getProviders>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getProviders>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetProvidersQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getResolveStreamsUrl = () => {
+
+
+
+
+  return `/api/resolver/resolve`
+}
+
+/**
+ * @summary Resolve stream URLs for a title
+ */
+export const resolveStreams = async (resolveRequest: ResolveRequest, options?: RequestInit): Promise<ResolveResult> => {
+
+  return customFetch<ResolveResult>(getResolveStreamsUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      resolveRequest,)
+  }
+);}
+
+
+
+
+export const getResolveStreamsMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resolveStreams>>, TError,{data: BodyType<ResolveRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof resolveStreams>>, TError,{data: BodyType<ResolveRequest>}, TContext> => {
+
+const mutationKey = ['resolveStreams'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof resolveStreams>>, {data: BodyType<ResolveRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  resolveStreams(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ResolveStreamsMutationResult = NonNullable<Awaited<ReturnType<typeof resolveStreams>>>
+    export type ResolveStreamsMutationBody = BodyType<ResolveRequest>
+    export type ResolveStreamsMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Resolve stream URLs for a title
+ */
+export const useResolveStreams = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resolveStreams>>, TError,{data: BodyType<ResolveRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof resolveStreams>>,
+        TError,
+        {data: BodyType<ResolveRequest>},
+        TContext
+      > => {
+      return useMutation(getResolveStreamsMutationOptions(options));
+    }
 

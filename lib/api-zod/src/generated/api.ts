@@ -7,9 +7,7 @@
  */
 import * as zod from 'zod';
 
-
 /**
- * Returns server health status
  * @summary Health check
  */
 export const HealthCheckResponse = zod.object({
@@ -18,11 +16,10 @@ export const HealthCheckResponse = zod.object({
 
 
 /**
- * Fetches HTML from the given URL and returns all .m3u8 URLs found
- * @summary Extract M3U8 URLs
+ * @summary Extract M3U8 URLs from a page
  */
 export const ExtractM3u8QueryParams = zod.object({
-  "url": zod.coerce.string().describe('The page URL to fetch and scan')
+  "url": zod.coerce.string()
 })
 
 export const ExtractM3u8Response = zod.object({
@@ -32,3 +29,148 @@ export const ExtractM3u8Response = zod.object({
 })
 
 
+/**
+ * @summary Get trending movies and TV shows
+ */
+export const getTrendingQueryTypeDefault = `all`;
+export const getTrendingQueryPageDefault = 1;
+
+export const GetTrendingQueryParams = zod.object({
+  "type": zod.enum(['all', 'movie', 'tv']).default(getTrendingQueryTypeDefault),
+  "page": zod.coerce.number().default(getTrendingQueryPageDefault)
+})
+
+export const GetTrendingResponse = zod.object({
+  "page": zod.number(),
+  "total_pages": zod.number(),
+  "total_results": zod.number(),
+  "results": zod.array(zod.object({
+  "id": zod.number(),
+  "media_type": zod.string(),
+  "title": zod.string().optional(),
+  "name": zod.string().optional(),
+  "overview": zod.string().optional(),
+  "poster_path": zod.string().nullish(),
+  "backdrop_path": zod.string().nullish(),
+  "vote_average": zod.number().optional(),
+  "vote_count": zod.number().optional(),
+  "release_date": zod.string().optional(),
+  "first_air_date": zod.string().optional(),
+  "genre_ids": zod.array(zod.number()).optional(),
+  "genres": zod.array(zod.object({
+  "id": zod.number(),
+  "name": zod.string()
+})).optional(),
+  "popularity": zod.number().optional(),
+  "original_language": zod.string().optional()
+}))
+})
+
+
+/**
+ * @summary Search movies and TV shows
+ */
+export const searchTmdbQueryPageDefault = 1;
+
+export const SearchTmdbQueryParams = zod.object({
+  "q": zod.coerce.string(),
+  "page": zod.coerce.number().default(searchTmdbQueryPageDefault)
+})
+
+export const SearchTmdbResponse = zod.object({
+  "page": zod.number(),
+  "total_pages": zod.number(),
+  "total_results": zod.number(),
+  "results": zod.array(zod.object({
+  "id": zod.number(),
+  "media_type": zod.string(),
+  "title": zod.string().optional(),
+  "name": zod.string().optional(),
+  "overview": zod.string().optional(),
+  "poster_path": zod.string().nullish(),
+  "backdrop_path": zod.string().nullish(),
+  "vote_average": zod.number().optional(),
+  "vote_count": zod.number().optional(),
+  "release_date": zod.string().optional(),
+  "first_air_date": zod.string().optional(),
+  "genre_ids": zod.array(zod.number()).optional(),
+  "genres": zod.array(zod.object({
+  "id": zod.number(),
+  "name": zod.string()
+})).optional(),
+  "popularity": zod.number().optional(),
+  "original_language": zod.string().optional()
+}))
+})
+
+
+/**
+ * @summary Get details for a movie or TV show
+ */
+export const GetTmdbItemParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const GetTmdbItemQueryParams = zod.object({
+  "type": zod.enum(['movie', 'tv'])
+})
+
+export const GetTmdbItemResponse = zod.object({
+  "id": zod.number(),
+  "media_type": zod.string(),
+  "title": zod.string().optional(),
+  "name": zod.string().optional(),
+  "overview": zod.string().optional(),
+  "poster_path": zod.string().nullish(),
+  "backdrop_path": zod.string().nullish(),
+  "vote_average": zod.number().optional(),
+  "vote_count": zod.number().optional(),
+  "release_date": zod.string().optional(),
+  "first_air_date": zod.string().optional(),
+  "genre_ids": zod.array(zod.number()).optional(),
+  "genres": zod.array(zod.object({
+  "id": zod.number(),
+  "name": zod.string()
+})).optional(),
+  "popularity": zod.number().optional(),
+  "original_language": zod.string().optional()
+})
+
+
+/**
+ * @summary Get list of supported stream providers
+ */
+export const GetProvidersResponse = zod.object({
+  "providers": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "url": zod.string()
+}))
+})
+
+
+/**
+ * @summary Resolve stream URLs for a title
+ */
+export const ResolveStreamsBody = zod.object({
+  "tmdb_id": zod.number(),
+  "media_type": zod.enum(['movie', 'tv']),
+  "title": zod.string(),
+  "season": zod.number().optional(),
+  "episode": zod.number().optional()
+})
+
+export const ResolveStreamsResponse = zod.object({
+  "tmdb_id": zod.number(),
+  "media_type": zod.string(),
+  "title": zod.string(),
+  "streams": zod.array(zod.object({
+  "url": zod.string(),
+  "quality": zod.string().nullish(),
+  "provider": zod.string(),
+  "provider_url": zod.string(),
+  "rank": zod.number()
+})),
+  "provider_urls": zod.array(zod.string()),
+  "errors": zod.array(zod.string())
+})
