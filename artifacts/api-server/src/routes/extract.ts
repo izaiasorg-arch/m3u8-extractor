@@ -2,7 +2,8 @@ import { Router, type IRouter } from "express";
 
 const router: IRouter = Router();
 
-const M3U8_REGEX = /https?:\/\/[^\s"'<>]+\.m3u8[^\s"'<>]*/g;
+const STREAM_REGEX =
+  /https?:\/\/[^\s"'<>]+(?:\.m3u8|\.mpd)(?:[^\s"'<>]*)|https?:\/\/[^\s"'<>]*(?:\/hls\/|\/playlist\/|\/manifest\/|\/master\/)(?:[^\s"'<>]*)/gi;
 
 router.get("/extract", async (req, res) => {
   const url = req.query.url;
@@ -53,7 +54,7 @@ router.get("/extract", async (req, res) => {
     return;
   }
 
-  const matches = html.match(M3U8_REGEX) ?? [];
+  const matches = html.match(STREAM_REGEX) ?? [];
   const unique = [...new Set(matches)];
 
   res.json({ url, count: unique.length, m3u8_urls: unique });
