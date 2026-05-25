@@ -20,6 +20,13 @@ router.get("/extract", async (req, res) => {
     return;
   }
 
+  // If the URL itself is an m3u8, return it directly
+  const pathname = parsedUrl.pathname.split("?")[0].toLowerCase();
+  if (pathname.endsWith(".m3u8")) {
+    res.json({ url, count: 1, m3u8_urls: [url] });
+    return;
+  }
+
   let html: string;
   try {
     const response = await fetch(parsedUrl.toString(), {
