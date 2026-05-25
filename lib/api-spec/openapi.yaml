@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: extractor
+    description: M3U8 extraction operations
 paths:
   /healthz:
     get:
@@ -24,6 +26,38 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /extract:
+    get:
+      operationId: extractM3u8
+      tags: [extractor]
+      summary: Extract M3U8 URLs
+      description: Fetches HTML from the given URL and returns all .m3u8 URLs found
+      parameters:
+        - name: url
+          in: query
+          required: true
+          schema:
+            type: string
+          description: The page URL to fetch and scan
+      responses:
+        "200":
+          description: Extraction result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExtractResult"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "502":
+          description: Upstream fetch failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 components:
   schemas:
     HealthStatus:
@@ -33,4 +67,25 @@ components:
           type: string
       required:
         - status
-
+    ExtractResult:
+      type: object
+      properties:
+        url:
+          type: string
+        count:
+          type: integer
+        m3u8_urls:
+          type: array
+          items:
+            type: string
+      required:
+        - url
+        - count
+        - m3u8_urls
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
