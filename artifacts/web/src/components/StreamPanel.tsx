@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Copy, Play, ExternalLink, ChevronDown, AlertCircle, Loader2 } from "lucide-react";
+import { Copy, Play, ExternalLink, ChevronDown, AlertCircle, Loader2, Cpu } from "lucide-react";
 import type { StreamResult } from "@workspace/api-client-react";
 
 const QUALITY_STYLES: Record<string, string> = {
@@ -12,6 +12,11 @@ const QUALITY_STYLES: Record<string, string> = {
   "240p":  "bg-gray-500/20 text-gray-400 border-gray-500/30",
 };
 
+const TYPE_STYLES: Record<string, string> = {
+  "HLS":  "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
+  "DASH": "bg-blue-500/10 text-blue-400 border-blue-500/20",
+};
+
 interface StreamPanelProps {
   streams: StreamResult[];
   providerUrls: string[];
@@ -19,6 +24,8 @@ interface StreamPanelProps {
   activeUrl: string | null;
   onPlay: (url: string) => void;
   isLoading?: boolean;
+  isDeepScanning?: boolean;
+  onDeepScan?: () => void;
 }
 
 function CopyBtn({ text }: { text: string }) {
@@ -40,7 +47,16 @@ function CopyBtn({ text }: { text: string }) {
   );
 }
 
-export function StreamPanel({ streams, providerUrls, errors, activeUrl, onPlay, isLoading }: StreamPanelProps) {
+export function StreamPanel({
+  streams,
+  providerUrls,
+  errors,
+  activeUrl,
+  onPlay,
+  isLoading,
+  isDeepScanning,
+  onDeepScan,
+}: StreamPanelProps) {
   const [showErrors, setShowErrors] = useState(false);
   const [showProviders, setShowProviders] = useState(false);
 
@@ -48,7 +64,16 @@ export function StreamPanel({ streams, providerUrls, errors, activeUrl, onPlay, 
     return (
       <div className="flex items-center gap-3 py-8 justify-center text-muted-foreground">
         <Loader2 size={18} className="animate-spin" />
-        <span className="text-sm">Resolving streams across providers...</span>
+        <span className="text-sm">Resolving streams across providers…</span>
+      </div>
+    );
+  }
+
+  if (isDeepScanning && streams.length === 0) {
+    return (
+      <div className="flex items-center gap-3 py-8 justify-center text-violet-400/70">
+        <Cpu size={18} className="animate-pulse" />
+        <span className="text-sm">Deep Scan Running…</span>
       </div>
     );
   }
@@ -59,12 +84,27 @@ export function StreamPanel({ streams, providerUrls, errors, activeUrl, onPlay, 
         <div className="rounded-xl border border-dashed border-border py-8 text-center">
           <AlertCircle size={24} className="text-muted-foreground mx-auto mb-2" />
           <p className="text-sm text-muted-foreground">No direct streams found.</p>
-          <p className="text-xs text-muted-foreground/70 mt-1">Try a provider link below or use the Extractor tool.</p>
+          {onDeepScan ? (
+            <button
+              onClick={onDeepScan}
+              className="mt-3 inline-flex items-center gap-2 text-xs px-3 py-1.5 rounded-lg border border-violet-500/40 text-violet-400 hover:bg-violet-500/10 transition active:scale-95"
+            >
+              <Cpu size={12} /> Run Deep Scan
+            </button>
+          ) : (
+            <p className="text-xs text-muted-foreground/70 mt-1">Try a provider link below or use the Extractor tool.</p>
+          )}
         </div>
         {providerUrls.length > 0 && (
-          <ProviderLinks providerUrls={providerUrls} showProviders={showProviders} setShowProviders={setShowProviders} />
+          <ProviderLinks
+            providerUrls={providerUrls}
+            showProviders={showProviders}
+            setShowProviders={setShowProviders}
+          />
         )}
-        {errors.length > 0 && <ErrorLog errors={errors} showErrors={showErrors} setShowErrors={setShowErrors} />}
+        {errors.length > 0 && (
+          <ErrorLog errors={errors} showErrors={showErrors} setShowErrors={setShowErrors} />
+        )}
       </div>
     );
   }
@@ -74,6 +114,9 @@ export function StreamPanel({ streams, providerUrls, errors, activeUrl, onPlay, 
       <div className="flex items-center justify-between mb-3">
         <p className="text-xs text-muted-foreground uppercase tracking-widest font-medium">
           {streams.length} stream{streams.length !== 1 ? "s" : ""} found
+          {isDeepScanning && (
+            <span className="ml-2 text-violet-400 animate-pulse">+ scanning…</span>
+          )}
         </p>
         {streams.length > 0 && (
           <button
@@ -88,6 +131,9 @@ export function StreamPanel({ streams, providerUrls, errors, activeUrl, onPlay, 
       {streams.map((stream, i) => {
         const isActive = stream.url === activeUrl;
         const qualityStyle = stream.quality ? (QUALITY_STYLES[stream.quality] ?? QUALITY_STYLES["240p"]) : null;
+        const isDeep = stream.provider?.includes("[deep]");
+        const streamType = stream.url.includes(".m3u8") ? "HLS" : stream.url.includes(".mpd") ? "DASH" : null;
+
         return (
           <div
             key={stream.url}
@@ -109,9 +155,23 @@ export function StreamPanel({ streams, providerUrls, errors, activeUrl, onPlay, 
                       {stream.quality}
                     </span>
                   )}
-                  <span className="text-[10px] text-muted-foreground">{stream.provider}</span>
+                  {streamType && (
+                    <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded border ${TYPE_STYLES[streamType] ?? ""}`}>
+                      {streamType}
+                    </span>
+                  )}
+                  {isDeep && (
+                    <span className="text-[10px] px-1.5 py-0.5 rounded border bg-violet-500/10 text-violet-400 border-violet-500/20 flex items-center gap-0.5">
+                      <Cpu size={9} /> deep
+                    </span>
+                  )}
+                  <span className="text-[10px] text-muted-foreground">
+                    {isDeep ? stream.provider.replace(" [deep]", "") : stream.provider}
+                  </span>
                 </div>
-                <p className="text-[11px] font-mono text-muted-foreground break-all leading-relaxed line-clamp-2">{stream.url}</p>
+                <p className="text-[11px] font-mono text-muted-foreground break-all leading-relaxed line-clamp-2">
+                  {stream.url}
+                </p>
               </div>
             </div>
             <div className="flex gap-2 pl-7">
@@ -134,9 +194,15 @@ export function StreamPanel({ streams, providerUrls, errors, activeUrl, onPlay, 
       })}
 
       {providerUrls.length > 0 && (
-        <ProviderLinks providerUrls={providerUrls} showProviders={showProviders} setShowProviders={setShowProviders} />
+        <ProviderLinks
+          providerUrls={providerUrls}
+          showProviders={showProviders}
+          setShowProviders={setShowProviders}
+        />
       )}
-      {errors.length > 0 && <ErrorLog errors={errors} showErrors={showErrors} setShowErrors={setShowErrors} />}
+      {errors.length > 0 && (
+        <ErrorLog errors={errors} showErrors={showErrors} setShowErrors={setShowErrors} />
+      )}
     </div>
   );
 }

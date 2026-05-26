@@ -92,6 +92,36 @@ export interface ResolveResult {
   errors: string[];
 }
 
+export interface HeadlessResolveRequest {
+  url: string;
+  provider?: string;
+}
+
+export type HeadlessStreamType = typeof HeadlessStreamType[keyof typeof HeadlessStreamType];
+
+
+export const HeadlessStreamType = {
+  HLS: 'HLS',
+  DASH: 'DASH',
+  unknown: 'unknown',
+} as const;
+
+export interface HeadlessStream {
+  url: string;
+  type: HeadlessStreamType;
+  quality?: string | null;
+  provider: string;
+  rank: number;
+}
+
+export interface HeadlessResolveResult {
+  url: string;
+  streams: HeadlessStream[];
+  logs: string[];
+  elapsed_ms: number;
+  error?: string;
+}
+
 export type ExtractM3u8Params = {
 url: string;
 };

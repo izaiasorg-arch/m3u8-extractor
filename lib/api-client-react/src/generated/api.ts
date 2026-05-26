@@ -25,6 +25,8 @@ import type {
   ExtractResult,
   GetTmdbItemParams,
   GetTrendingParams,
+  HeadlessResolveRequest,
+  HeadlessResolveResult,
   HealthStatus,
   ProviderList,
   ResolveRequest,
@@ -540,6 +542,77 @@ export function useGetProviders<TData = Awaited<ReturnType<typeof getProviders>>
 
 
 
+
+export const getHeadlessResolveUrl = () => {
+
+
+
+
+  return `/api/headless/resolve`
+}
+
+/**
+ * @summary Playwright headless deep-scan a provider URL for HLS/DASH streams
+ */
+export const headlessResolve = async (headlessResolveRequest: HeadlessResolveRequest, options?: RequestInit): Promise<HeadlessResolveResult> => {
+
+  return customFetch<HeadlessResolveResult>(getHeadlessResolveUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      headlessResolveRequest,)
+  }
+);}
+
+
+
+
+export const getHeadlessResolveMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof headlessResolve>>, TError,{data: BodyType<HeadlessResolveRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof headlessResolve>>, TError,{data: BodyType<HeadlessResolveRequest>}, TContext> => {
+
+const mutationKey = ['headlessResolve'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof headlessResolve>>, {data: BodyType<HeadlessResolveRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  headlessResolve(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type HeadlessResolveMutationResult = NonNullable<Awaited<ReturnType<typeof headlessResolve>>>
+    export type HeadlessResolveMutationBody = BodyType<HeadlessResolveRequest>
+    export type HeadlessResolveMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Playwright headless deep-scan a provider URL for HLS/DASH streams
+ */
+export const useHeadlessResolve = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof headlessResolve>>, TError,{data: BodyType<HeadlessResolveRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof headlessResolve>>,
+        TError,
+        {data: BodyType<HeadlessResolveRequest>},
+        TContext
+      > => {
+      return useMutation(getHeadlessResolveMutationOptions(options));
+    }
 
 export const getResolveStreamsUrl = () => {
 

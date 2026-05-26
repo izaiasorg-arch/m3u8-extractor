@@ -181,6 +181,31 @@ paths:
               schema:
                 $ref: "#/components/schemas/ProviderList"
 
+  /headless/resolve:
+    post:
+      operationId: headlessResolve
+      tags: [resolver]
+      summary: Playwright headless deep-scan a provider URL for HLS/DASH streams
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HeadlessResolveRequest"
+      responses:
+        "200":
+          description: Deep scan result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HeadlessResolveResult"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /resolver/resolve:
     post:
       operationId: resolveStreams
@@ -374,3 +399,48 @@ components:
           items:
             type: string
       required: [tmdb_id, media_type, title, streams, provider_urls, errors]
+
+    HeadlessResolveRequest:
+      type: object
+      properties:
+        url:
+          type: string
+        provider:
+          type: string
+      required: [url]
+
+    HeadlessStream:
+      type: object
+      properties:
+        url:
+          type: string
+        type:
+          type: string
+          enum: [HLS, DASH, unknown]
+        quality:
+          type: string
+          nullable: true
+        provider:
+          type: string
+        rank:
+          type: integer
+      required: [url, type, provider, rank]
+
+    HeadlessResolveResult:
+      type: object
+      properties:
+        url:
+          type: string
+        streams:
+          type: array
+          items:
+            $ref: "#/components/schemas/HeadlessStream"
+        logs:
+          type: array
+          items:
+            type: string
+        elapsed_ms:
+          type: integer
+        error:
+          type: string
+      required: [url, streams, logs, elapsed_ms]

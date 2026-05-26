@@ -150,6 +150,29 @@ export const GetProvidersResponse = zod.object({
 
 
 /**
+ * @summary Playwright headless deep-scan a provider URL for HLS/DASH streams
+ */
+export const HeadlessResolveBody = zod.object({
+  "url": zod.string(),
+  "provider": zod.string().optional()
+})
+
+export const HeadlessResolveResponse = zod.object({
+  "url": zod.string(),
+  "streams": zod.array(zod.object({
+  "url": zod.string(),
+  "type": zod.enum(['HLS', 'DASH', 'unknown']),
+  "quality": zod.string().nullish(),
+  "provider": zod.string(),
+  "rank": zod.number()
+})),
+  "logs": zod.array(zod.string()),
+  "elapsed_ms": zod.number(),
+  "error": zod.string().optional()
+})
+
+
+/**
  * @summary Resolve stream URLs for a title
  */
 export const ResolveStreamsBody = zod.object({
