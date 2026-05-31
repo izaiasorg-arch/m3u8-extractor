@@ -255,7 +255,7 @@ class PlaywrightEngine {
 
         await page.goto(url, {
           waitUntil: "domcontentloaded",
-          timeout: 15_000,
+          timeout: 7_000,
         });
 
         // Check page title for bot-detection challenges
@@ -269,7 +269,7 @@ class PlaywrightEngine {
         }
 
         logs.push("[WAIT] Waiting for network idle + JS player init…");
-        await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
+        await page.waitForTimeout(1500);
 
         // Check frame count (iframes = player content)
         const frameCount = page.frames().length;
@@ -294,13 +294,13 @@ class PlaywrightEngine {
           if (visible) {
             logs.push(`[CLICK] Play button found: ${sel}`);
             await btn.click({ timeout: 1500 }).catch(() => {});
-            await page.waitForTimeout(2_000);
+            await page.waitForTimeout(500);
             break;
           }
         }
 
         // Extra wait for deferred HLS init
-        await page.waitForTimeout(3_000);
+        await page.waitForTimeout(1000);
 
         // Scrape video src from all frames
         for (const frame of page.frames()) {

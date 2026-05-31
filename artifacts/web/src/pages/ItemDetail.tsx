@@ -222,8 +222,12 @@ export default function ItemDetail() {
       {
         onSuccess: (result) => {
           const foundStreams = result.streams ?? [];
-          const urls = result.provider_urls ?? [];
-          const errs = result.errors ?? [];
+const urls = result.provider_urls ?? [];
+
+console.log("URLS LENGTH:", urls.length);
+console.log("URLS:", urls);
+
+const errs = result.errors ?? [];
 
           setStreams(foundStreams);
           setProviderUrls(urls);
@@ -235,10 +239,13 @@ export default function ItemDetail() {
           if (foundStreams[0]) {
             setActiveStream(foundStreams[0].url);
             loadStream(foundStreams[0].url);
-          } else if (urls.length > 0) {
-            // Normal scan found nothing — start deep scan automatically
-            runDeepScan(urls);
-          }
+            } else if (urls.length > 0) {
+              console.log("PROVIDER URLS:", urls);
+              console.log("FOUND STREAMS:", foundStreams);
+
+              // Normal scan found nothing — start deep scan automatically
+              runDeepScan(urls);
+            }
         },
         onError: (err) => {
           const msg = err instanceof Error ? err.message : "Resolve failed";
